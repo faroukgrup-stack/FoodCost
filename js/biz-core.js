@@ -5,6 +5,19 @@
 var B = { acc: null, branch: localStorage.getItem('fcBranch') || '', pages: {}, current: null, notifTimer: null };
 
 // ---------- الاتصال بالسيرفر ----------
+// v5.4.5: سعر البيع الموحّد — بعد أي تحديث متزامن للأسعار نعلّم البيانات المخزّنة بالذاكرة كقديمة ونبلغ المستخدم
+function fcPriceSynced(ps) {
+  if (!ps) return;
+  const n = (+ps.products || 0) + (+ps.menu || 0) + (+ps.recipes || 0);
+  if (!n) return;
+  try { dataLoaded = false; } catch (e) { /* */ }
+  try { if (window.MG) MG.menu = null; } catch (e) { /* */ }
+  const parts = [];
+  if (+ps.menu) parts.push(fcT('المينيو الإلكتروني'));
+  if (+ps.products) parts.push(fcT('منتجات الكاشير'));
+  if (+ps.recipes) parts.push(fcT('سعر بيع الطبق'));
+  setTimeout(function () { showToast(fcT('تم تحديث سعر البيع أيضاً في:') + ' ' + parts.join(fcT('، '))); }, 900);
+}
 async function bz(fn, params, opts) {
   params = params || {}; opts = opts || {};
   if (opts.loading) showLoading();
@@ -18,6 +31,7 @@ async function bz(fn, params, opts) {
     const r = await res.json();
     if (r && r.authError) { showToast('انتهت الجلسة، يرجى تسجيل الدخول مجدداً', true); setTimeout(function () { logout(); }, 1200); return { success: false, error: r.error }; }
     if (r && r.planError && !opts.silentPlan) bizUpgradeModal(r.requiredPlan, r.error);
+    if (r && r.priceSync) fcPriceSynced(r.priceSync);
     return r || { success: false, error: 'رد غير صالح' };
   } catch (e) { return { success: false, error: 'تعذر الاتصال بالسيرفر: ' + e.message }; }
   finally { if (opts.loading) hideLoading(); }
@@ -385,7 +399,7 @@ async function loadAccount() {
   if (hasF('notifications')) { refreshNotifications(); clearInterval(B.notifTimer); B.notifTimer = setInterval(refreshNotifications, 30000); }
   if (typeof bizLiveStart === 'function') bizLiveStart();
   setTimeout(bizPaymentReturn, 300);
-  const vb = document.querySelector('.version-badge'); if (vb) vb.innerHTML = '<i class="fas fa-code-branch"></i> الإصدار ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '5.4.4') + ' · ' + planBadge(r.plan);
+  const vb = document.querySelector('.version-badge'); if (vb) vb.innerHTML = '<i class="fas fa-code-branch"></i> الإصدار ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '5.4.5') + ' · ' + planBadge(r.plan);
   return r;
 }
 function renderHeaderExtras() {

@@ -838,6 +838,7 @@ function menuWrite(fn, params = {}) {
       if (!response.ok) throw new Error('HTTP '+response.status);
       const result = await response.json();
       if (result.success && typeof markDataChanged==='function') markDataChanged();
+      if (result && result.priceSync && typeof fcPriceSynced==='function') fcPriceSynced(result.priceSync);
       return result;
     } catch(e) {return {success:false,error:e.message};}
   };

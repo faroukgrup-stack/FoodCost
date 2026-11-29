@@ -179,8 +179,8 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="mf"><div class="qty" style="margin:0"><button id="miMinus">−</button><b id="miQty">1</b><button id="miPlus">+</button></div><button class="btn gh" id="miClose" style="flex:0 0 auto">إلغاء</button><button class="btn" id="miAdd"></button></div>
 </div></div>
 
-<script src="js/config.js?v=5.4.4"></script>
-<script src="js/i18n.js?v=5.4.4"></script>
+<script src="js/config.js?v=5.4.5"></script>
+<script src="js/i18n.js?v=5.4.5"></script>
 <script>
 (function () {
   'use strict';
@@ -429,10 +429,10 @@ button{font-family:inherit;cursor:pointer;border:0}
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, touch, true));
   document.addEventListener('contextmenu', e => e.preventDefault());
   // تحديث القائمة (التوفر والأسعار) كل 5 دقائق أثناء شاشة الترحيب
-  setInterval(() => { if (token && $('#welcome').classList.contains('on')) api('kioskBootstrap', {}).then(r => { if (r.success) { D = r; } }).catch(() => {}); }, 300000);
+  setInterval(() => { if (token && $('#welcome').classList.contains('on')) api('kioskBootstrap', {}).then(r => { if (r.success) { D = r; } }).catch(() => {}); }, 60000); // v5.4.5: أسعار محدّثة كل دقيقة على شاشة الترحيب
   boot();
 })();
 </script>
-<script src="js/logo-clean.js?v=5.4.4"></script>
+<script src="js/logo-clean.js?v=5.4.5"></script>
 </body>
 </html>

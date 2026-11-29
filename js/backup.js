@@ -332,7 +332,8 @@ async function performRestore(data) {
                 try {
                     await callServer('updateRecipeSellingPrice', {
                         recipeName: r.name,
-                        sellingPrice: r.sellingPrice
+                        sellingPrice: r.sellingPrice,
+                        noPriceSync: '1'
                     }, false);
                 } catch (_) {}
             }

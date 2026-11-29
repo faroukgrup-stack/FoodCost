@@ -76,6 +76,7 @@ async function saveSellingPrice(recipeName, value) {
         const res = await callServer('updateRecipeSellingPrice', { recipeName, sellingPrice: price }, false);
         if (res && res.success) {
             if (typeof markDataChanged === 'function') markDataChanged();
+            if (res.priceSync && typeof fcPriceSynced === 'function') fcPriceSynced(res.priceSync);
         } else if (res && !res.authError) {
             showToast(res.error || 'تحذير: لم يُحفظ في السيرفر، محفوظ محلياً فقط', true);
         }

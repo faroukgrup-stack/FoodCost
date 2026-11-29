@@ -88,7 +88,7 @@ async function productEdit(p, after, all) {
     { type: 'section', label: 'بيانات المنتج في الكاشير' },
     { type: 'html', full: true, html: '<div class="sx-nm-note"><i class="fas fa-language"></i> ' + h(fcT('اسم المنتج')) + ' <span class="req">*</span> <small>' + h(fcT('لغة واحدة على الأقل — بقية اللغات اختيارية')) + '</small></div>' },
     { k: 'name_ar', label: 'العربية' }, { k: 'name_en', label: 'English', ltr: true }, { k: 'name_tr', label: 'Türkçe', ltr: true }, { k: 'category', label: 'التصنيف', ph: cats.slice(0, 3).join('، ') || 'مشروبات' },
-    { k: 'price', label: 'سعر البيع', type: 'number', req: true }, { k: 'cost', label: 'التكلفة', type: 'number', hint: 'تُحدّث تلقائياً من الطبق أو فواتير الشراء' },
+    { k: 'price', label: 'سعر البيع', type: 'number', req: true, hint: 'سعر موحّد: يتحدث تلقائياً في المينيو الإلكتروني والطلب الذاتي وسعر بيع الطبق' }, { k: 'cost', label: 'التكلفة', type: 'number', hint: 'تُحدّث تلقائياً من الطبق أو فواتير الشراء' },
     { k: 'recipe_name', label: 'الطبق المرتبط', type: 'select', options: [['', '— بدون —']].concat(recipes.map(function (r) { return [r.name, r.name + ' · تكلفة ' + money(r.cost)]; })), hint: hasF('production') ? 'عند البيع تُخصم مكونات الطبق من المواد الأولية' : 'خصم مكونات الطبق من المخزون متاح في الباقة المتقدمة' },
     { k: 'active', label: 'متاح للبيع في الكاشير', type: 'checkbox', def: true },
     { k: 'variants', label: 'الأحجام (سطر لكل حجم: الاسم : السعر)', type: 'textarea', full: true, ph: 'صغير : 10\nوسط : 14\nكبير : 18' },

@@ -278,3 +278,6 @@ small.dm-cat-tr,.dm-cat-row small.dm-cat-tr{width:auto;height:auto;border:0;back
 #frGo{background:#b91c1c!important;color:#fff!important;border:0!important}
 #frGo:disabled{opacity:.45;cursor:not-allowed}
 html[data-theme="light"] #frGo{background:#a5523f!important}
+/* v5.4.5: تلميح سعر البيع الموحّد */
+.fc-price-hint{display:flex;gap:6px;align-items:center;font-size:.74rem;color:var(--text-muted,#94a3b8);margin:-2px 0 8px;line-height:1.5}
+.fc-price-hint i{color:var(--accent-soft,#d9b38c);font-size:.72rem}

@@ -87,6 +87,23 @@ async function posLoad() {
   if (!POS.cat || r.categories.indexOf(POS.cat) < 0) POS.cat = '';
   if (POS.o && POS.o.id && !r.openOrders.some(function (x) { return x.id === POS.o.id; })) POS.o = null;
 }
+// v5.4.5: سعر البيع الموحّد — تحديث أسعار المنتجات في الكاشير تلقائياً بعد تعديلها من المينيو أو المنتجات أو الأطباق
+// (السطور الموجودة في الطلب الحالي والطلبات المعلّقة تحتفظ بسعرها، والتحديث يطال الإضافات الجديدة فقط)
+(function () {
+  let last = Date.now();
+  const busy = function () { return document.querySelector('.modal-overlay.active') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)); };
+  const refresh = async function (force) {
+    if (B.current !== 'pos' || !POS.boot || !POS.root || !document.body.contains(POS.root)) return;
+    if (!force && Date.now() - last < 45000) return;
+    if (busy()) return;
+    last = Date.now();
+    try { const sc = POS.root.querySelector('.pos-products, .pos-grid'); const y = sc ? sc.scrollTop : 0; await posLoad(); if (!busy()) { posRender(); const s2 = POS.root.querySelector('.pos-products, .pos-grid'); if (s2) s2.scrollTop = y; } } catch (e) { /* */ }
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(false); });
+  window.addEventListener('focus', function () { refresh(false); });
+  setInterval(function () { if (!document.hidden) refresh(false); }, 60000);
+  window.posRefreshPrices = function () { return refresh(true); };
+})();
 function posRender() {
   const b = POS.boot, body = POS.root;
   const shiftOn = hasF('shifts');
