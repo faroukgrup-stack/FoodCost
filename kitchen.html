@@ -68,6 +68,9 @@ li .nt{color:#fbbf24}
 #grid{grid-template-columns:1fr;gap:10px;padding:10px}.ch{padding:8px 10px}.ch .num{font-size:1.25rem}.ch .meta{font-size:.74rem}ul{padding:6px 10px}li{font-size:.92rem;padding:5px 0}
 .acts{padding:8px 10px;gap:6px}.acts button{padding:10px;font-size:.9rem}#login{margin:6vh 12px;padding:20px}}
 </style>
+<script>window.FC_THEME_KEY='fcThemeKitchen'</script>
+<script src="js/theme.js?v=5.4.6"></script>
+<script src="js/screen-theme.js?v=5.4.6"></script>
 </head>
 <body>
 <div id="login">
@@ -93,8 +96,8 @@ li .nt{color:#fbbf24}
   </header>
   <div id="wrap"><aside id="agg" style="display:none"></aside><div id="grid"></div></div>
 </div>
-<script src="js/config.js?v=5.4.5"></script>
-<script src="js/i18n.js?v=5.4.5"></script>
+<script src="js/config.js?v=5.4.6"></script>
+<script src="js/i18n.js?v=5.4.6"></script>
 <script>
 const $ = s => document.querySelector(s);
 const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -202,6 +205,7 @@ function fillStations(r) {
 async function load() {
   try {
     const r = await api('kitchenList', { station, withNames: window.__fcNm ? '' : '1' });
+    if (r && r.screenTheme && window.fcScreenTheme) fcScreenTheme(r.screenTheme);
     if (r && r.names && window.fcI18n && fcI18n.names) { fcI18n.names(r.names); window.__fcNm = 1; }
     if (r.success === false && /القسم غير موجود/.test(r.error || '') && station !== 'main') { station = 'main'; localStorage.setItem('kdsStation', 'main'); return load(); }
     if (r.success === false || r.status === 'error' || r.status === 'invalid') {

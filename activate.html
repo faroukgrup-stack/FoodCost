@@ -37,6 +37,7 @@ input:focus{outline:none;border-color:var(--gold2)}
 a{color:var(--gold2)}
 .hide{display:none}
 .who{font-size:13px;color:var(--mut);margin-top:6px}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}.fc-consent{color:#cdd5e3}.fc-consent a{color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -53,6 +54,8 @@ a{color:var(--gold2)}
       <label>البريد الإلكتروني (نفس البريد المستخدم في الدفع)</label><input id="nEmail" type="email" dir="ltr" required autocomplete="email">
       <label>كلمة المرور (6 أحرف على الأقل)</label><input id="nPass" type="password" minlength="6" required autocomplete="new-password">
       <label>تأكيد كلمة المرور</label><input id="nPass2" type="password" minlength="6" required autocomplete="new-password">
+      <label class="fc-consent"><input type="checkbox" id="nTerms" required><span>أوافق على <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> (مطلوب)</span></label>
+      <label class="fc-consent"><input type="checkbox" id="nNews"><span>أرغب في تلقي أخبار المنصة والعروض عبر البريد الإلكتروني (اختياري)</span></label>
       <button class="btn" id="bNew" type="submit"><i class="fas fa-user-check"></i> إنشاء الحساب وتفعيل الباقة</button>
     </form>
 
@@ -67,9 +70,11 @@ a{color:var(--gold2)}
     <p class="note"><i class="fas fa-shield-halved"></i> هذه الصفحة صالحة لمرة واحدة ولمدة ساعتين فقط بعد الدفع، ولا يمكن فتحها مباشرة من المتصفح.</p>
   </div>
 </div>
-<footer class="act-foot"><div><a href="index.html">تسجيل الدخول</a>·<a href="f-14-G-17.html">الباقات والاشتراك</a>·<a href="f-14-G-17.html?renew=1">تجديد الاشتراك</a></div>جميع الحقوق محفوظة © 2026 <b>FAROUK GRUP</b> — مجموعة فاروق للإستشارات والأعمال</footer>
-<script src="js/config.js?v=5.4.5"></script>
-<script src="js/i18n.js?v=5.4.5"></script>
+<footer class="act-foot"><div><a href="index.html">تسجيل الدخول</a>·<a href="f-14-G-17.html">الباقات والاشتراك</a>·<a href="f-14-G-17.html?renew=1">تجديد الاشتراك</a></div>جميع الحقوق محفوظة © 2026 <b>Faroukgrup Gıda Ve Ticaret Limited Şirketi</b><br><span dir="ltr">Adnan Kahveci, Kuştepe Cd., 34528 Beylikdüzü/İstanbul</span><nav data-legal-links aria-label="Legal"></nav></footer>
+<script src="js/config.js?v=5.4.6"></script>
+<script src="js/i18n.js?v=5.4.6"></script>
+<script src="js/legal-config.js?v=5.4.6"></script>
+<script src="js/legal.js?v=5.4.6"></script>
 <script>
 (function () {
   'use strict';
@@ -112,10 +117,11 @@ a{color:var(--gold2)}
   let ticket = '';
   $('fNew').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!$('nTerms').checked) { $('nTerms').focus(); return err('يجب الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة'); }
     if ($('nPass').value !== $('nPass2').value) return err('كلمتا المرور غير متطابقتين');
     const b = $('bNew'); b.disabled = true;
     try {
-      const r = await api('activationRegister', { ticket, email: $('nEmail').value.trim(), password: $('nPass').value, fullName: $('nName').value.trim() });
+      const r = await api('activationRegister', { ticket, email: $('nEmail').value.trim(), password: $('nPass').value, fullName: $('nName').value.trim(), acceptTerms: $('nTerms').checked, acceptNewsletter: $('nNews').checked });
       if (r.success) done(r); else { err(r.error || 'تعذر التفعيل'); if (r.exists) { $('oEmail').value = $('nEmail').value; setTimeout(() => tab('old'), 1500); } }
     } catch (x) { err('تعذر الاتصال بالخادم'); }
     b.disabled = false;

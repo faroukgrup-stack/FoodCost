@@ -286,7 +286,7 @@ header.menu-head .head-line{display:none}
   <main class="menu-main">
   <header class="menu-head">
     <button class="lang-btn" data-lang-btn></button>
-    <img id="restLogo" class="head-logo" alt="" style="display:none">
+    <img id="restLogo" class="head-logo" alt="شعار المطعم" style="display:none">
     <div class="head-txt"><div class="head-mark">أهلاً وسهلاً</div>
     <h1 id="restName">قائمة الطعام</h1>
     <p id="restSub"></p></div>
@@ -297,7 +297,7 @@ header.menu-head .head-line{display:none}
   <div id="grid" class="grid"><div class="loading">جاري التحميل...</div></div>
 
   </main>
-  <footer class="menu-foot">جميع الحقوق محفوظة © 2026 <b>FAROUK GRUP</b></footer>
+  <footer class="menu-foot">المنيو الإلكتروني مقدّم عبر منصة Mataami Pro · <b>Faroukgrup Gıda Ve Ticaret Limited Şirketi</b><nav data-legal-links aria-label="Legal" style="margin-top:8px"></nav></footer>
 
   <div id="cartBar" class="cartbar">
     <span id="cartSummary">0</span>
@@ -311,10 +311,10 @@ header.menu-head .head-line{display:none}
     <div class="sheet-box" id="cartSheetBox"></div>
   </div>
 
-<script src="js/config.js?v=5.4.5"></script>
-<script src="js/i18n.js?v=5.4.5"></script>
-<script src="js/domain.js?v=5.4.5"></script>
-<script src="js/cust-delivery.js?v=5.4.5"></script>
+<script src="js/config.js?v=5.4.6"></script>
+<script src="js/i18n.js?v=5.4.6"></script>
+<script src="js/domain.js?v=5.4.6"></script>
+<script src="js/cust-delivery.js?v=5.4.6"></script>
 <script>
 // v5.4: السعرات الحرارية ومسببات الحساسية
 const AL_MAP={gluten:['غلوتين','🌾'],crustaceans:['قشريات','🦐'],eggs:['بيض','🥚'],fish:['سمك','🐟'],peanuts:['فول سوداني','🥜'],soy:['صويا','🫘'],milk:['حليب','🥛'],nuts:['مكسرات','🌰'],celery:['كرفس','🥬'],mustard:['خردل','🟡'],sesame:['سمسم','⚪'],sulphites:['كبريتيت','🧪'],lupin:['ترمس','🌼'],molluscs:['رخويات','🐚']};
@@ -681,7 +681,7 @@ function checkoutHtml(total) {
   total = total + fee;
   const stC = storeStatusFor(fixedB ? fixedB.id : '');
   if (stC && stC.open === false) return closedHtml(stC);
-  return `${typeHtml}${addrHtml}<label for="custPhone">رقم الجوال ${ord.requirePhone ? '(مطلوب)' : '(اختياري)'}</label><input id="custPhone" dir="ltr" inputmode="tel" value="${esc(prevPhone)}" placeholder="05xxxxxxxx" oninput="sessionStorage.setItem('menuCustomerPhone',this.value)">${brHtml}${tbl}
+  return `${typeHtml}${addrHtml}<label for="custPhone">رقم الجوال ${ord.requirePhone ? '(مطلوب)' : '(اختياري)'}</label><input id="custPhone" dir="ltr" inputmode="tel" value="${esc(prevPhone)}" placeholder="05xxxxxxxx" oninput="sessionStorage.setItem('menuCustomerPhone',this.value)"><small style="display:block;opacity:.75;line-height:1.6;margin-top:4px">يُستخدم الجوال لمتابعة طلبك فقط. التفاصيل في <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">سياسة الخصوصية</a>.</small>${brHtml}${tbl}
     <p class="checkout-note">${isD ? 'يصل طلبك للمطعم، وعند تجهيزه يستلمه السائق ويوصله إلى عنوانك.' : 'يصل طلبك مباشرة إلى المطعم، ويتم تأكيده من الكاشير.'}</p>
     <button class="addwide" id="sendOrderBtn" ${dis} style="width:100%" onclick="sendOrderDirect()">إرسال الطلب للمطعم · ${total.toFixed(2)} ${esc(cur())}</button>
     ${wa ? `<button class="addwide" ${dis} style="width:100%;margin-top:8px;background:transparent;border:1px solid currentColor;color:inherit" onclick="sendWhatsApp()">أو أرسل عبر واتساب</button>` : ''}`;
@@ -753,6 +753,8 @@ function renderGoogleCard() {
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function js(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 </script>
-<script src="js/logo-clean.js?v=5.4.5"></script>
+<script src="js/logo-clean.js?v=5.4.6"></script>
+<script src="js/legal-config.js?v=5.4.6"></script>
+<script src="js/legal.js?v=5.4.6"></script>
 </body>
 </html>

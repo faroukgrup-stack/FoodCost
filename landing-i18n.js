@@ -114,6 +114,8 @@
     cta_sub: T('اشترك الآن', 'Subscribe now', 'Hemen abone ol'),
     cta_renew: T('تجديد الاشتراك', 'Renew subscription', 'Aboneliği yenile'),
     cta_secure: T('دفع آمن · لا يتجدد تلقائياً · تفعيل فوري', 'Secure payment · No auto-renewal · Instant activation', 'Güvenli ödeme · Otomatik yenileme yok · Anında aktivasyon'),
+    foot_owner: T('منصة Mataami Pro من تطوير وملكية مجموعة فاروق للاستشارات والأعمال.', 'Mataami Pro is developed and owned by Farouk Group for Consulting and Business.', 'Mataami Pro, Farouk Group for Consulting and Business tarafından geliştirilmiş ve işletilmektedir.'),
+    qr_alt: T('شاشة المنيو الإلكتروني عند مسح رمز QR على الهاتف', 'Digital menu screen opened by scanning a QR code on a phone', 'Telefonda QR kod okutulunca açılan dijital menü ekranı'),
     rights: T('جميع الحقوق محفوظة.', 'All rights reserved.', 'Tüm hakları saklıdır.'),
     foot_text: T('منظومة ERP متكاملة لإدارة المطاعم والمقاهي وسلاسل الامتياز', 'An all-in-one ERP for restaurants, cafés and franchise chains', 'Restoranlar, kafeler ve franchise zincirleri için hepsi bir arada ERP')
   };
@@ -562,6 +564,7 @@
     document.querySelectorAll('[data-setlang]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-setlang') === l); b.setAttribute('aria-pressed', b.getAttribute('data-setlang') === l); });
     try { var u = new URL(location.href); if (u.searchParams.get('lang') !== l) { u.searchParams.set('lang', l); history.replaceState(null, '', u.toString()); } } catch (e) {}
     render();
+    if (window.fcLegalLinks) window.fcLegalLinks();
   }
 
   function initial() {

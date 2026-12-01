@@ -106,9 +106,14 @@ button{font-family:inherit;cursor:pointer;border:0}
 #login input{padding:14px;border-radius:12px;border:1px solid var(--line);background:#0b0e17;color:var(--tx);font-size:1.05rem;font-family:inherit}
 #lerr{color:#f87171;min-height:1.2em}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2236;border:1px solid var(--line);padding:14px 22px;border-radius:14px;font-weight:700;z-index:99;display:none}
-@media(max-width:900px){#menu{flex-direction:column}#cats{width:auto;flex-direction:row;overflow-x:auto;border:0;border-bottom:1px solid var(--line);padding:8px}#cats .brand{display:none}.cat{white-space:nowrap;padding:12px 16px}
-#cart{width:auto;max-height:42vh;border:0;border-top:1px solid var(--line)}#prods{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.pr .im{height:110px}}
+@media(max-width:900px),(orientation:portrait){#menu.on{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+#cats{grid-column:1;grid-row:1;width:auto;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:8px 6px}#cats .brand{display:block;padding:2px 0 8px}#cats .brand img{max-width:84px;max-height:50px}#cats .brand b{font-size:.85rem}
+.cat{white-space:normal;padding:14px 6px;font-size:.95rem;line-height:1.35}#main{grid-column:2;grid-row:1;min-height:0}
+#cart{grid-column:1/-1;grid-row:2;width:auto;max-height:40vh;border-inline-start:0;border-top:1px solid var(--line)}#prods{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pr .im{height:110px}}
 </style>
+<script>window.FC_THEME_KEY='fcThemeKiosk'</script>
+<script src="js/theme.js?v=5.4.6"></script>
+<script src="js/screen-theme.js?v=5.4.6"></script>
 </head>
 <body>
 <div class="toast" id="toast"></div>
@@ -179,8 +184,8 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="mf"><div class="qty" style="margin:0"><button id="miMinus">−</button><b id="miQty">1</b><button id="miPlus">+</button></div><button class="btn gh" id="miClose" style="flex:0 0 auto">إلغاء</button><button class="btn" id="miAdd"></button></div>
 </div></div>
 
-<script src="js/config.js?v=5.4.5"></script>
-<script src="js/i18n.js?v=5.4.5"></script>
+<script src="js/config.js?v=5.4.6"></script>
+<script src="js/i18n.js?v=5.4.6"></script>
 <script>
 (function () {
   'use strict';
@@ -219,7 +224,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     let r; try { r = await api('kioskBootstrap', {}); } catch (e) { show('login'); $('#lerr').textContent = e.message; return; }
     if (!r.success) { show('login'); $('#lerr').textContent = T(r.error || 'تعذر التحميل'); return; }
     if (window.fcI18n && fcI18n.names) fcI18n.names(r.names || {});
-    D = r; cur = r.currency || ''; branch = r.branch || branch; localStorage.setItem('fcKioskBranch', branch);
+    D = r; if (window.fcScreenTheme) fcScreenTheme(r.screenTheme); cur = r.currency || ''; branch = r.branch || branch; localStorage.setItem('fcKioskBranch', branch);
     document.documentElement.style.setProperty('--c', (r.brand && r.brand.color) || '#b48554');
     $('#wName').textContent = (r.brand && r.brand.name) || r.restaurantName || '';
     if (r.brand && r.brand.logo) { $('#wLogo').src = r.brand.logo; $('#wLogo').style.display = ''; }
@@ -429,10 +434,10 @@ button{font-family:inherit;cursor:pointer;border:0}
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, touch, true));
   document.addEventListener('contextmenu', e => e.preventDefault());
   // تحديث القائمة (التوفر والأسعار) كل 5 دقائق أثناء شاشة الترحيب
-  setInterval(() => { if (token && $('#welcome').classList.contains('on')) api('kioskBootstrap', {}).then(r => { if (r.success) { D = r; } }).catch(() => {}); }, 60000); // v5.4.5: أسعار محدّثة كل دقيقة على شاشة الترحيب
+  setInterval(() => { if (token && $('#welcome').classList.contains('on')) api('kioskBootstrap', {}).then(r => { if (r.success) { D = r; if (window.fcScreenTheme) fcScreenTheme(r.screenTheme); } }).catch(() => {}); }, 60000); // v5.4.5: أسعار محدّثة كل دقيقة على شاشة الترحيب
   boot();
 })();
 </script>
-<script src="js/logo-clean.js?v=5.4.5"></script>
+<script src="js/logo-clean.js?v=5.4.6"></script>
 </body>
 </html>

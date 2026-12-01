@@ -46,6 +46,9 @@ body{font-family:Tajawal,system-ui,sans-serif;background:#0b0e17;color:#e8ecf5;o
 #conn{position:fixed;bottom:10px;inset-inline-start:12px;font-size:.75rem;color:#64748b}
 @media(max-width:800px){#order{flex-direction:column}#tot{width:auto;border:0;border-top:1px solid #222a3d;padding:18px}.ln{font-size:1.1rem}#tot .g{font-size:1.8rem}}
 </style>
+<script>window.FC_THEME_KEY='fcThemeDisplay'</script>
+<script src="js/theme.js?v=5.4.6"></script>
+<script src="js/screen-theme.js?v=5.4.6"></script>
 </head>
 <body>
 <div class="v on" id="idle"><img id="logo" alt="" style="display:none"><h1 id="bn"></h1><p id="wel">أهلاً بك</p></div>
@@ -56,8 +59,8 @@ body{font-family:Tajawal,system-ui,sans-serif;background:#0b0e17;color:#e8ecf5;o
 <div class="v" id="thanks"><i class="fas fa-circle-check"></i><h1>شكراً لك</h1><div class="num" id="tnum"></div><p style="font-size:1.4rem;color:#aab7d4">نتمنى لك وجبة شهية</p></div>
 <div class="v" id="code"><h2><i class="fas fa-display"></i> شاشة العميل</h2><p style="color:#aab7d4">أدخل رمز الربط من إعدادات «الطلب الذاتي وشاشة العميل»</p><input id="ci" inputmode="numeric" maxlength="10" dir="ltr"><button id="cb">ربط</button><div id="err"></div><div data-lang-picker></div></div>
 <div id="conn"></div>
-<script src="js/config.js?v=5.4.5"></script>
-<script src="js/i18n.js?v=5.4.5"></script>
+<script src="js/config.js?v=5.4.6"></script>
+<script src="js/i18n.js?v=5.4.6"></script>
 <script>
 (function () {
   'use strict';
@@ -71,6 +74,7 @@ body{font-family:Tajawal,system-ui,sans-serif;background:#0b0e17;color:#e8ecf5;o
   function view(id) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); }
   function setBrand(b) {
     brand = b || {};
+    if (window.fcScreenTheme) fcScreenTheme(brand.theme);
     if (brand.color) document.documentElement.style.setProperty('--c', brand.color);
     $('#bn').textContent = brand.name || ''; $('#bn2').textContent = brand.name || T('طلبك');
     if (brand.welcome) $('#wel').textContent = brand.welcome;
@@ -126,6 +130,6 @@ body{font-family:Tajawal,system-ui,sans-serif;background:#0b0e17;color:#e8ecf5;o
   }
 })();
 </script>
-<script src="js/logo-clean.js?v=5.4.5"></script>
+<script src="js/logo-clean.js?v=5.4.6"></script>
 </body>
 </html>

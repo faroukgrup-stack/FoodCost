@@ -1,0 +1,66 @@
+/* Mataami Pro v5.4.6 — الصفحات القانونية وشريط الكوكيز */
+:root{--lg-bg:#f4f1ec;--lg-card:#fff;--lg-tx:#1c1917;--lg-mut:#57534e;--lg-line:#dcd5ca;--lg-ac:#7c5326;--lg-btn:#b48554;--lg-btn-tx:#1a1206}
+@media (prefers-color-scheme:dark){:root{--lg-bg:#0b0e17;--lg-card:#141a2b;--lg-tx:#e8ecf5;--lg-mut:#aab7d4;--lg-line:#263049;--lg-ac:#d9b182;--lg-btn:#b48554;--lg-btn-tx:#1a1206}}
+*{box-sizing:border-box}
+html,body.lg{max-width:100%;overflow-x:hidden}
+.lg-main,.lg-main>div,.lg-head .in{min-width:0}
+.lg-main{overflow-wrap:anywhere}
+body.lg{margin:0;background:var(--lg-bg);color:var(--lg-tx);font-family:Tajawal,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.85;font-size:16px}
+.lg a{color:var(--lg-ac)}
+.lg a:focus-visible,.lg button:focus-visible,#fcCk button:focus-visible,#fcCk input:focus-visible,#fcCk a:focus-visible{outline:3px solid #2563eb;outline-offset:2px;border-radius:4px}
+.lg-skip{position:absolute;inset-inline-start:8px;top:-60px;background:var(--lg-btn);color:var(--lg-btn-tx);padding:10px 16px;border-radius:8px;font-weight:700;z-index:100}
+.lg-skip:focus{top:8px}
+.lg-head{background:var(--lg-card);border-bottom:1px solid var(--lg-line)}
+.lg-head .in{max-width:900px;margin:0 auto;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+.lg-brand{min-width:0;display:flex;align-items:center;gap:10px;font-weight:800;color:var(--lg-tx);text-decoration:none}
+.lg-brand img{width:36px;height:36px;border-radius:8px}
+.lg-lang{display:flex;flex-wrap:wrap;gap:6px}
+.lg-lang button{border:1px solid var(--lg-line);background:transparent;color:var(--lg-tx);border-radius:8px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.lg-lang button[aria-pressed="true"]{background:var(--lg-btn);color:var(--lg-btn-tx);border-color:var(--lg-btn);font-weight:700}
+.lg-main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+.lg-main h1{font-size:2rem;line-height:1.3;margin:0 0 6px}
+.lg-meta{color:var(--lg-mut);font-size:.9rem;margin:0 0 24px}
+.lg-main h2{font-size:1.25rem;margin:30px 0 8px;padding-top:6px;border-top:1px solid var(--lg-line)}
+.lg-main p,.lg-main li{color:var(--lg-tx)}
+.lg-main ul{padding-inline-start:22px}
+.lg-main table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.93rem;display:block;overflow-x:auto}
+.lg-main th,.lg-main td{border:1px solid var(--lg-line);padding:8px 10px;text-align:start;vertical-align:top}
+.lg-main th{background:rgba(180,133,84,.14)}
+dl.biz{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;background:var(--lg-card);border:1px solid var(--lg-line);border-radius:12px;padding:16px 18px}
+dl.biz dt{color:var(--lg-mut)}dl.biz dd{margin:0}
+.linklike{background:none;border:0;padding:0;font:inherit;color:var(--lg-ac);text-decoration:underline;cursor:pointer}
+.lg-toc{background:var(--lg-card);border:1px solid var(--lg-line);border-radius:12px;padding:12px 18px;margin-bottom:10px}
+.lg-toc{display:flex;flex-wrap:wrap;gap:6px 16px;max-width:100%}
+.lg-toc a{white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.lg-foot{border-top:1px solid var(--lg-line);padding:20px;text-align:center;color:var(--lg-mut);font-size:.9rem}
+.lg-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-bottom:8px}
+/* روابط التذييل القانونية داخل الصفحات الأخرى */
+.fc-legal-links{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.82rem;line-height:1.9}
+.fc-legal-links a,.fc-legal-links button{color:inherit;opacity:.85;text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.fc-legal-links a:hover,.fc-legal-links button:hover{opacity:1}
+/* موافقات النماذج */
+.fc-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;font-size:.88rem;line-height:1.7;text-align:start;cursor:pointer}
+.fc-consent input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:#b48554}
+.fc-consent a{text-decoration:underline;color:inherit;font-weight:700}
+/* شريط الكوكيز — أزرار القبول والرفض بنفس الحجم والبروز */
+#fcCk{position:fixed;inset-inline:12px;bottom:12px;z-index:2147483000;max-width:760px;margin-inline:auto;background:#141a2b;color:#e8ecf5;border:1px solid #3a4666;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:18px 20px;font-family:Tajawal,system-ui,sans-serif;font-size:.95rem;line-height:1.7}
+#fcCk h2{margin:0 0 6px;font-size:1.05rem;color:#fff}
+#fcCk p{margin:0 0 12px;color:#d6dcec}
+#fcCk a{color:#e6c39a}
+#fcCk .ck-row{display:flex;flex-wrap:wrap;gap:10px}
+#fcCk .ck-btn{flex:1 1 150px;min-height:46px;padding:10px 16px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:2px solid #b48554;background:#b48554;color:#1a1206}
+#fcCk .ck-btn.alt{background:transparent;color:#e8ecf5;border-color:#6b7896}
+#fcCk .ck-opt{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #2c3652}
+#fcCk .ck-opt b{display:block;color:#fff}
+#fcCk .ck-opt small{color:#b9c3dc}
+#fcCk .ck-sw{position:relative;width:48px;height:28px;flex:none}
+#fcCk .ck-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+#fcCk .ck-sw span{position:absolute;inset:0;background:#4b5675;border-radius:999px;transition:.15s}
+#fcCk .ck-sw span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.15s}
+#fcCk .ck-sw input:checked+span{background:#b48554}
+#fcCk .ck-sw input:checked+span::after{inset-inline-start:23px}
+#fcCk .ck-sw input:disabled{cursor:not-allowed}
+#fcCk .ck-sw input:disabled+span{opacity:.6}
+#fcCk .ck-sw input:focus-visible+span{outline:3px solid #60a5fa;outline-offset:2px}
+@media (max-width:520px){dl.biz{grid-template-columns:1fr}#fcCk{inset-inline:6px;bottom:6px;padding:14px}}
+@media print{#fcCk,.lg-head .lg-lang,.lg-skip{display:none}}
