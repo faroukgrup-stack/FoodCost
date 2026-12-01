@@ -446,6 +446,24 @@
       '<div class="sx-sec"><h4><i class="fas fa-fire-burner"></i> ' + h(T('شاشات المطبخ')) + '</h4></div><div class="sx-grid">' + kitchenTiles.join('') + '</div>' +
       '<div class="sx-sec"><h4><i class="fas fa-users"></i> ' + h(T('شاشات العملاء')) + '</h4></div><div class="sx-grid">' + custTiles.join('') + '</div>' +
       '<p class="sx-note sx-note-b"><i class="fas fa-circle-info"></i> <span>' + h(T('شاشات المطبخ تفتح بحساب موظف بدور «مطبخ»، وشاشة الطلب الذاتي بحساب بدور «شاشة طلب ذاتي» — أنشئهما من «الموظفون والفروع».')) + '</span></p>';
+    // v5.4.6: وضع الشاشات الخدمية — اختيار العميل (مسائي / صباحي / تلقائي) لكل شاشة
+    const scr = biz.screens || {}, MODES = [['dark', 'مسائي'], ['light', 'صباحي'], ['auto', 'تلقائي حسب الوقت']];
+    const modeRow = function (k, ic, label) {
+      return '<div class="sx-row"><div class="sx-row-main"><span class="sx-ic"><i class="fas fa-' + ic + '"></i></span><b>' + h(T(label)) + '</b></div><div class="sx-seg" data-scr="' + k + '">' +
+        MODES.map(function (m) { return '<button type="button" data-m="' + m[0] + '" class="' + ((scr[k] || 'dark') === m[0] ? 'on active' : '') + '">' + h(T(m[1])) + '</button>'; }).join('') + '</div></div>';
+    };
+    const themeCard = document.createElement('div');
+    themeCard.innerHTML = '<div class="sx-sec"><h4><i class="fas fa-circle-half-stroke"></i> ' + h(T('مظهر الشاشات الخدمية')) + '</h4></div><div class="sx-card" id="scrTheme">' +
+      modeRow('kitchen', 'fire-burner', 'شاشات المطبخ') + modeRow('kiosk', 'tablet-screen-button', 'شاشة الطلب الذاتي') + modeRow('display', 'display', 'شاشة العميل') +
+      '<p class="sx-note"><i class="fas fa-circle-info"></i> <span>' + h(T('المسائي خلفية داكنة، والصباحي خلفية فاتحة، والتلقائي صباحي من 6 صباحاً إلى 6 مساءً. يُطبَّق على الشاشات خلال دقيقة من الحفظ.')) + '</span></p></div>';
+    while (themeCard.firstChild) box.appendChild(themeCard.firstChild);
+    box.querySelector('#scrTheme').onclick = function (e) {
+      const b = e.target.closest('[data-m]'); if (!b) return;
+      const g = b.closest('[data-scr]'); const next = Object.assign({ kiosk: 'dark', kitchen: 'dark', display: 'dark' }, (B.acc.biz || {}).screens);
+      next[g.dataset.scr] = b.dataset.m;
+      g.querySelectorAll('[data-m]').forEach(function (x) { x.classList.toggle('on', x === b); x.classList.toggle('active', x === b); });
+      saveBiz('screens', next);
+    };
     const ka = box.querySelector('[data-k="kitchenAuto"]');
     if (ka) ka.onchange = function () { saveBiz('pos', Object.assign({}, (B.acc.biz || {}).pos, { kitchenAuto: ka.checked })); };
   };
@@ -747,7 +765,7 @@
   function cdOn() { return hasF('customer_display') && !(B.acc && B.acc.biz && B.acc.biz.cdisplay && B.acc.biz.cdisplay.enabled === false); }
   function cdBrand() {
     const biz = (B.acc && B.acc.biz) || {}, c = biz.cdisplay || {}, app = biz.app || {};
-    return { name: app.name || (B.acc && B.acc.restaurantName) || '', color: app.color || '#b48554', logo: c.showLogo === false ? '' : (app.icon || (biz.business || {}).logo || ''), welcome: c.welcome || '', showLogo: c.showLogo !== false };
+    return { name: app.name || (B.acc && B.acc.restaurantName) || '', color: app.color || '#b48554', logo: c.showLogo === false ? '' : (app.icon || (biz.business || {}).logo || ''), welcome: c.welcome || '', showLogo: c.showLogo !== false, theme: (biz.screens || {}).display || 'dark' };
   }
   function cdState() {
     if (typeof POS === 'undefined' || !POS.o || !POS.boot) return { lines: [], status: 'idle', subtotal: 0, total: 0 };

@@ -329,6 +329,7 @@ async function bizFullSections() {
   const fin = canP('finance', 'reports');
   need('bizSummary', 'bizSummary', {});
   need('financeReport', 'financeReport', f, hasF('reports') && fin);
+  need('vatReport', 'vatReport', f, hasF('reports') && fin);
   need('profitReport', 'profitReport', f, hasF('profit_reports') && fin);
   need('stockList', 'stockList', {}, hasF('inventory') && canP('inventory', 'purchasing'));
   need('e:products', 'entityList', ent('products'), hasF('inventory') && canP('inventory', 'purchasing'));
@@ -366,6 +367,10 @@ async function bizFullSections() {
   if (hasF('reports') && canP('finance', 'reports')) {
     const fr = await get('financeReport', f);
     if (fr) { const d = await finReportDoc(fr, f); d.sections[0].kpis = d.kpis; d.sections[0].pb = true; d.sections[0].title = 'المبيعات والأرباح — آخر 30 يوماً'; out.sections = out.sections.concat(d.sections); }
+  }
+  if (hasF('reports') && canP('finance', 'reports')) {
+    const vr = await get('vatReport', f);
+    if (vr) { const vs = vatSections(vr); vs[0].title = 'بيان الضريبة — آخر 30 يوماً'; out.sections = out.sections.concat(vs); }
   }
   if (hasF('profit_reports') && canP('finance', 'reports')) {
     const pr = await get('profitReport', f);

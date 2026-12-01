@@ -127,12 +127,40 @@ function quotePrint(q) {
 bizPage('reports', { group: 'fin', title: 'التقارير المالية', icon: 'chart-line', feature: 'reports', perms: ['finance', 'reports'], plan: 'pro',
   pitch: 'تقارير المبيعات والضريبة وطرق الدفع والموظفين والأصناف الأكثر مبيعاً، وقائمة الدخل المبسطة، وتقارير الربحية في الباقة المتقدمة.',
   render: async function (body) {
-    body.innerHTML = subTabs('rpSub', [['fin', 'التقرير المالي', 'chart-line'], ['profit', 'تقارير الربحية', 'coins', !hasF('profit_reports')], ['ops', 'مؤشرات الأداء التشغيلي', 'stopwatch', !hasF('pos')], ['activity', 'سجل النشاط', 'history', !hasF('activity')]], 'fin') + '<div id="rpBody"></div>';
+    body.innerHTML = subTabs('rpSub', [['fin', 'التقرير المالي', 'chart-line'], ['vat', 'بيان الضريبة', 'file-invoice-dollar'], ['profit', 'تقارير الربحية', 'coins', !hasF('profit_reports')], ['ops', 'مؤشرات الأداء التشغيلي', 'stopwatch', !hasF('pos')], ['activity', 'سجل النشاط', 'history', !hasF('activity')]], 'fin') + '<div id="rpBody"></div>';
     const el = body.querySelector('#rpBody');
-    bindSubTabs(body, 'rpSub', function (k) { ({ fin: finReportView, profit: profitView, ops: opsView, activity: activityView })[k](el); });
+    bindSubTabs(body, 'rpSub', function (k) { ({ fin: finReportView, vat: vatView, profit: profitView, ops: opsView, activity: activityView })[k](el); });
     finReportView(el);
   } });
 function branchFilter() { return B.acc.branches && B.acc.branches.length > 1 && (B.acc.isOwner || !B.acc.staff.branchId) ? '<select data-f="branchId"><option value="' + h(B.branch) + '">الفرع الحالي</option><option value="all">كل الفروع</option></select>' : ''; }
+
+// v5.4.6: بيان ضريبة القيمة المضافة — المبيعات الحقيقية بدون الضريبة، المحصّل من المبيعات، المدفوع في المشتريات والمصروفات، وصافي المستحق
+function vatSections(r) {
+  const s = r.sales, pu = r.purchases, ex = r.expenses;
+  return [{ title: 'بيان ضريبة القيمة المضافة', pb: true, sheet: 'بيان الضريبة',
+    kpis: [['صافي المبيعات الحقيقية (بدون الضريبة)', money(s.netSalesExTax), s.invoices + ' فاتورة'], ['الضريبة المحصّلة (المبيعات)', money(s.netTaxCollected)], ['الضريبة المدفوعة (المشتريات والمصروفات)', money(r.taxPaid)], [r.netDue >= 0 ? 'الضريبة المستحقة للسداد' : 'الضريبة المستردة', money(Math.abs(r.netDue))]],
+    table: { headers: ['البند', 'القيمة بدون الضريبة', 'الضريبة'], money: [1, 2], rows: [
+      ['المبيعات', s.salesExTax, s.taxCollected], ['(-) المرتجعات', -s.refundsExTax, -s.refundsTax], ['= صافي المبيعات (مخرجات)', s.netSalesExTax, s.netTaxCollected],
+      ['المشتريات (مدخلات)', pu.netExTax, pu.tax], ['المصروفات (مدخلات)', ex.netExTax, ex.tax], ['= إجمالي المدخلات', pu.netExTax + ex.netExTax, r.taxPaid],
+      [r.netDue >= 0 ? 'صافي الضريبة المستحقة للسداد (المحصّل - المدفوع)' : 'صافي الضريبة المستردة (المدفوع - المحصّل)', '', r.netDue]] } }]
+    .concat(r.byRate && r.byRate.length ? [{ title: 'المبيعات حسب نسبة الضريبة', table: { headers: ['نسبة الضريبة %', 'المبيعات بدون الضريبة', 'قيمة الضريبة'], money: [1, 2], rows: r.byRate.map(function (x) { return [x.rate, x.net, x.tax]; }) } }] : []);
+}
+function vatView(el) {
+  el.innerHTML = dateRangeBar('vtRange', daysAgo(29), isoLocal(), branchFilter()) + '<div id="vtBody"></div>';
+  const get = bindRange(el, 'vtRange', load);
+  async function load(f) {
+    const ff = f || get(); const r = await bzOk('vatReport', ff); const s = r.sales;
+    el.querySelector('#vtBody').innerHTML = rptButtons('vtX') + kpis([['المبيعات الحقيقية (بدون الضريبة)', money(s.netSalesExTax), s.invoices + ' فاتورة', '#6ee7b7'], ['الضريبة المحصّلة من المبيعات', money(s.netTaxCollected)], ['الضريبة المدفوعة في المشتريات والمصروفات', money(r.taxPaid)], [r.netDue >= 0 ? 'المستحق للسداد' : 'المسترد', money(Math.abs(r.netDue)), '', r.netDue >= 0 ? '#f87171' : '#6ee7b7']]) +
+      '<div class="biz-grid-2"><div class="biz-card"><h4>الضريبة المحصّلة (المبيعات)</h4>' + bTable([{ label: 'البند', r: function (x) { return h(x[0]); } }, { label: 'بدون الضريبة', num: true, r: function (x) { return money(x[1]); } }, { label: 'الضريبة', num: true, r: function (x) { return money(x[2]); } }],
+        [['المبيعات', s.salesExTax, s.taxCollected], ['(-) المرتجعات', -s.refundsExTax, -s.refundsTax], ['= الصافي', s.netSalesExTax, s.netTaxCollected]]) + '</div>' +
+      '<div class="biz-card"><h4>الضريبة المدفوعة (المشتريات والمصروفات)</h4>' + bTable([{ label: 'البند', r: function (x) { return h(x[0]); } }, { label: 'بدون الضريبة', num: true, r: function (x) { return money(x[1]); } }, { label: 'الضريبة', num: true, r: function (x) { return money(x[2]); } }],
+        [['المشتريات', r.purchases.netExTax, r.purchases.tax], ['المصروفات', r.expenses.netExTax, r.expenses.tax], ['= الإجمالي', r.purchases.netExTax + r.expenses.netExTax, r.taxPaid]]) + '</div></div>' +
+      (r.byRate.length ? '<div class="biz-card"><h4>المبيعات حسب نسبة الضريبة</h4>' + bTable([{ label: 'النسبة %', r: function (x) { return nf(x.rate, x.rate % 1 ? 2 : 0) + '%'; } }, { label: 'المبيعات بدون الضريبة', num: true, r: function (x) { return money(x.net); } }, { label: 'قيمة الضريبة', num: true, r: function (x) { return money(x.tax); } }], r.byRate) + '</div>' : '') +
+      '<div class="muted" style="margin-top:8px">المبيعات الحقيقية = إجمالي الفاتورة ناقص الضريبة (مثال: فاتورة 125 بضريبة 20% = مبيعات 100 وضريبة 25). صافي الضريبة = المحصّلة من المبيعات ناقص المدفوعة في المشتريات والمصروفات.</div>';
+    rptBind(el, 'vtX', function () { return { title: 'بيان ضريبة القيمة المضافة', subtitle: 'المبيعات الحقيقية · الضريبة المحصّلة · الضريبة المدفوعة · الصافي', period: rptPeriod(ff), cover: true, signature: true, file: 'بيان_الضريبة', kpis: vatSections(r)[0].kpis, sections: vatSections(r) }; });
+  }
+  load();
+}
 function finReportView(el) {
   el.innerHTML = dateRangeBar('frRange', daysAgo(29), isoLocal(), branchFilter()) + '<div id="frBody"></div>';
   const get = bindRange(el, 'frRange', load);

@@ -6,7 +6,7 @@
 // - كل القواعد المولَّدة مقيدة بـ html[data-theme="light"] فلا تؤثر على الوضع المسائي إطلاقاً
 // ============================================================
 (function () {
-  var KEY = 'fcTheme', PFX = 'html[data-theme="light"]';
+  var KEY = window.FC_THEME_KEY || 'fcTheme', PFX = 'html[data-theme="light"]';
   var root = document.documentElement;
   var theme = 'dark';
   try { theme = localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'; } catch (e) { /* */ }

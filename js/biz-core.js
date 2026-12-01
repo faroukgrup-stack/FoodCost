@@ -399,7 +399,7 @@ async function loadAccount() {
   if (hasF('notifications')) { refreshNotifications(); clearInterval(B.notifTimer); B.notifTimer = setInterval(refreshNotifications, 30000); }
   if (typeof bizLiveStart === 'function') bizLiveStart();
   setTimeout(bizPaymentReturn, 300);
-  const vb = document.querySelector('.version-badge'); if (vb) vb.innerHTML = '<i class="fas fa-code-branch"></i> الإصدار ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '5.4.5') + ' · ' + planBadge(r.plan);
+  const vb = document.querySelector('.version-badge'); if (vb) vb.innerHTML = '<i class="fas fa-code-branch"></i> الإصدار ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '5.4.6') + ' · ' + planBadge(r.plan);
   return r;
 }
 function renderHeaderExtras() {
@@ -587,6 +587,10 @@ async function printInvoice(id) {
   }).join('');
   const pays = (inv.payments || []).map(function (p) { return '<tr class="tot"><td>' + h(PAY_NAMES[p.method] || p.method) + '</td><td class="l">' + nf(p.tendered || p.amount) + '</td></tr>'; }).join('');
   const qr = rc.showQr !== false && inv.qr ? '<div class="c"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(inv.qr) + '" width="140" height="140" alt="QR"></div>' : '';
+  // v5.4.6: الضريبة تُعرض بنسبتها وقيمتها (سطر لكل نسبة) بعد الإجمالي بدون الضريبة
+  const rt = {}; (inv.items || []).forEach(function (l) { const k = String(+l.rate || 0); if (+l.rate > 0) rt[k] = (rt[k] || 0) + (+l.tax || 0); });
+  const rks = Object.keys(rt);
+  const taxRows = (rks.length ? rks : [String(+tx.rate || 0)]).map(function (k) { return '<tr class="tot"><td>' + h(tx.name || 'الضريبة') + ' ' + nf(+k, +k % 1 ? 2 : 0) + '%</td><td class="l">' + nf(rks.length ? rt[k] : inv.tax_total) + '</td></tr>'; }).join('');
   const html = (bs.logo ? '<div class="c"><img src="' + h(bs.logo) + '" style="max-height:60px"></div>' : '') +
     '<h2>' + h(bs.legalName || r.restaurantName) + '</h2>' + (r.branch ? '<div class="c muted">' + h(r.branch.name) + (r.branch.address ? ' · ' + h(r.branch.address) : '') + (r.branch.phone ? ' · ' + h(r.branch.phone) : '') + '</div>' : '') +
     (bs.crNumber ? '<div class="c muted">س.ت: ' + h(bs.crNumber) + '</div>' : '') + (tx.enabled && tx.number ? '<div class="c muted">الرقم الضريبي: ' + h(tx.number) + '</div>' : '') +
@@ -597,7 +601,7 @@ async function printInvoice(id) {
     '<table><tr><th>الصنف</th><th class="c">الكمية</th><th class="l">المبلغ</th></tr>' + lines + '</table><table>' +
     '<tr class="tot"><td>المجموع</td><td class="l">' + nf(inv.subtotal) + '</td></tr>' +
     (inv.discount_total > 0 ? '<tr class="tot"><td>الخصم</td><td class="l">-' + nf(inv.discount_total) + '</td></tr>' : '') +
-    (tx.enabled ? '<tr class="tot"><td>' + h(tx.name || 'الضريبة') + (tx.inclusive ? ' (مشمولة)' : '') + '</td><td class="l">' + nf(inv.tax_total) + '</td></tr>' : '') +
+    (tx.enabled ? '<tr class="tot"><td>الإجمالي بدون الضريبة</td><td class="l">' + nf((+inv.total || 0) - (+inv.tax_total || 0)) + '</td></tr>' + taxRows : '') +
     '<tr class="tot" style="font-size:15px"><td>الإجمالي</td><td class="l">' + nf(inv.total) + ' ' + h(cur) + '</td></tr>' + pays + '</table><hr>' + qr +
     '<div class="c">' + h(rc.footer || '') + '</div><div class="c muted" style="font-size:9px;margin-top:6px">' + h((inv.hash || '').slice(0, 24)) + '</div>';
   printHtml('فاتورة ' + inv.number, html, rc.paper);
