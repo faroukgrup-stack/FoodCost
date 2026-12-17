@@ -119,8 +119,8 @@
  }
  function imageExt(mime,name){const m=String(mime||'').toLowerCase();if(m==='image/jpeg'||m==='image/jpg')return '.jpg';if(m==='image/png')return '.png';if(m==='image/webp')return '.webp';if(m==='image/gif')return '.gif';const e=(String(name||'').match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase();return ['.jpg','.jpeg','.png','.webp','.gif'].includes(e)?e:'.jpg';}
  function imagePath(a,index){const base=String(a.name||'image').replace(/\.[a-z0-9]+$/i,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'image';return 'images/'+String(index+1).padStart(3,'0')+'_'+base+imageExt(a.mime,a.name);}
- async function fetchRawImage(id,signal){
-  const response=await fetch(COST_API_URL,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({fn:'r5BackupImageRaw',fileId:id,restaurantEmail:currentUserEmail,token:token()}),...(signal?{signal}:{})});
+ async function fetchRawImage(id,signal,refsToken){
+  const response=await fetch(COST_API_URL,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({fn:'r5BackupImageRaw',fileId:id,restaurantEmail:currentUserEmail,backupRefsToken:refsToken||'',token:token()}),...(signal?{signal}:{})});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const type=(response.headers.get('content-type')||'').toLowerCase();
   if(type.indexOf('application/json')===0){let out=null;try{out=await response.json();}catch(e){}const err=new Error(out?.error||'تعذر تنزيل الصورة');if(/دالة غير معروفة|unknown function/i.test(err.message))err.code='NO_RAW_IMAGE';throw err;}
@@ -183,13 +183,13 @@
    if(data?.format!=='full-r5')throw new Error('استجابة النسخ غير متوافقة');
    if(cancelled())throw cancelError();
    data.assets=[];data.warnings=[];data.complete=true;
-   const refs=data.imageRefs.drive,total=refs.length,got=new Array(total);
+   const refs=data.imageRefs.drive,total=refs.length,got=new Array(total),refsToken=String(result.backupRefsToken||'');
    if(pg)pg.set(45,total?'تضمين الصور كملفات ثنائية (0 من '+total+')…':'التحقق من البيانات…');
-   // v5.5.0: تنزيل ثنائي مباشر دون Base64؛ مع رجوع تلقائي للسيرفر القديم عند الحاجة.
-   let rawSupported=true;
+   // v5.5.1: تنزيل ثنائي برمز موقّع — لا استعلام قاعدة بيانات لكل صورة.
+   let rawSupported=!!refsToken;
    const fetchOne=async id=>{
     if(rawSupported){
-     try{return await fetchRawImage(id,signal);}
+     try{return await fetchRawImage(id,signal,refsToken);}
      catch(e){
       if(isCancel(e,signal))throw e;
       rawSupported=false;
@@ -205,7 +205,7 @@
     catch(e){if(isCancel(e,signal))throw e;data.complete=false;data.warnings.push('ملف صورة غير مضمن '+id+': '+(e.message||String(e)));}
     doneN++;if(pg)pg.set(45+42*doneN/total,'تضمين الصور كملفات ثنائية ('+doneN+' من '+total+')…');
    }};
-   await Promise.all(Array.from({length:Math.min(8,total)},worker));
+   await Promise.all(Array.from({length:Math.min(6,total)},worker));
    if(cancelled())throw cancelError();
    const assets=got.filter(Boolean),files=[];
    assets.forEach((a,i)=>{a.path=imagePath(a,i);files.push({name:a.path,bytes:a.bytes});});
