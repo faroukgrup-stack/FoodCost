@@ -60,6 +60,7 @@ async function collectBackupData() {
         settings: {
             wastePercent: globalWaste,
             foodCostPercent: foodCostPercent,
+            beverageCostPercent: beverageCostPercent,
             currency: appCurrency || 'ر.س',
             minMarginPercent: minMarginPercent || 30
         }
@@ -344,6 +345,7 @@ async function performRestore(data) {
             const settingsRes = await callServer('updateSettings', {
                 wastePercent: data.settings.wastePercent ?? 5,
                 foodCostPercent: data.settings.foodCostPercent ?? 30,
+                beverageCostPercent: data.settings.beverageCostPercent ?? 20,
                 currency: data.settings.currency || 'ر.س',
                 minMarginPercent: data.settings.minMarginPercent ?? 30
             }, false);
@@ -351,6 +353,7 @@ async function performRestore(data) {
             if (settingsRes && settingsRes.success) {
                 globalWaste = data.settings.wastePercent ?? 5;
                 foodCostPercent = data.settings.foodCostPercent ?? 30;
+                beverageCostPercent = data.settings.beverageCostPercent ?? 20;
                 appCurrency = data.settings.currency || 'ر.س';
                 minMarginPercent = data.settings.minMarginPercent ?? 30;
             } else {

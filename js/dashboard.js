@@ -27,15 +27,15 @@ function computeClientLossDishes() {
 }
 
 function computeClientFoodCost() {
-    // متوسط Food Cost الفعلي بناءً على السعر الحقيقي
-    let totalCost = 0, totalPrice = 0, count = 0;
+    // v5.4.9: Food Cost للأطعمة فقط — الأطباق التي لها مواد أولية. المشروبات تُقدَّر بنسبة من الإعدادات ولا تخلط هنا.
+    let totalCost = 0, totalPrice = 0;
     allRecipes.forEach(r => {
+        if (typeof fcIsFoodCostRecipe === 'function' && !fcIsFoodCostRecipe(r)) return;
         const cost = r.costPrice || 0;
         const price = getRealPrice(r);
         if (cost > 0 && price > 0) {
             totalCost += cost;
             totalPrice += price;
-            count++;
         }
     });
     if (totalPrice <= 0) return 0;
@@ -80,9 +80,10 @@ async function loadDashboard() {
                 <div class="value">${materialsCount}</div>
             </div>
             <div class="dash-card">
-                <div class="label">Food Cost الفعلي</div>
+                <div class="label">Food Cost الأطعمة</div>
                 <div class="value" style="color:${foodCostColor}">${actualFC.toFixed(1)}%</div>
-                <div class="sub">المستهدف: ${targetFC}%</div>
+                <div class="sub">المستهدف: ${targetFC}% · أطعمة فقط</div>
+                <div class="sub">المشروبات تقديرياً ${beverageCostPercent}%</div>
             </div>
             <div class="dash-card">
                 <div class="label">متوسط التقييمات</div>
@@ -100,7 +101,7 @@ async function loadDashboard() {
         if (actualFC > targetFC + 3) {
             alertsHtml += `<div style="background:rgba(239,68,68,0.15); border:1px solid #ef4444; color:#fca5a5; border-radius:12px; padding:12px 16px; margin-bottom:10px; display:flex; align-items:center; gap:12px;">
                 <i class="fas fa-exclamation-triangle" style="font-size:1.3rem;"></i>
-                <div><strong>Food Cost مرتفع</strong><br><span style="font-size:0.9rem;">الفعلي ${actualFC.toFixed(1)}% أعلى من المستهدف ${targetFC}%</span></div>
+                <div><strong>Food Cost الأطعمة مرتفع</strong><br><span style="font-size:0.9rem;">الفعلي ${actualFC.toFixed(1)}% أعلى من المستهدف ${targetFC}%</span></div>
             </div>`;
         }
 

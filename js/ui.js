@@ -176,6 +176,8 @@ function closeRestaurantDropdown() {
 function showSettingsModal() {
     document.getElementById('globalWastePercent').value = globalWaste;
     document.getElementById('foodCostPercent').value = foodCostPercent;
+    const bcpEl = document.getElementById('beverageCostPercent');
+    if (bcpEl) bcpEl.value = beverageCostPercent;
     document.getElementById('settingsRestaurantName').value = document.getElementById('restaurantNameText')?.textContent || '';
     const cur = document.getElementById('settingsCurrency');
     if (cur) cur.value = appCurrency || 'ر.س';
@@ -222,16 +224,19 @@ async function fcSaveOwnerAndLang() {
 async function saveSettings() {
     const waste = parseFloat(document.getElementById('globalWastePercent').value);
     const fcp = parseFloat(document.getElementById('foodCostPercent').value);
+    const bcp = parseFloat(document.getElementById('beverageCostPercent')?.value);
     const restName = document.getElementById('settingsRestaurantName').value.trim();
     const currency = document.getElementById('settingsCurrency')?.value || 'ر.س';
     const minMargin = parseFloat(document.getElementById('minMarginPercent')?.value) || 30;
 
     if (isNaN(waste) || isNaN(fcp) || fcp <= 0 || fcp >= 100) return showToast('قيم غير صحيحة', true);
+    if (isNaN(bcp) || bcp < 0 || bcp > 100) return showToast('نسبة تكلفة المشروبات يجب أن تكون بين 0 و 100', true);
     closeModals();
 
     const res = await callServer('updateSettings', {
         wastePercent: waste,
         foodCostPercent: fcp,
+        beverageCostPercent: bcp,
         currency: currency,
         minMarginPercent: minMargin
     }, true);
@@ -239,6 +244,7 @@ async function saveSettings() {
     if (res.success) {
         globalWaste = waste;
         foodCostPercent = fcp;
+        beverageCostPercent = bcp;
         appCurrency = currency;
         minMarginPercent = minMargin;
         // حفظ محلي كنسخة احتياطية

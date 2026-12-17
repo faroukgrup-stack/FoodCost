@@ -159,7 +159,7 @@ function injectSalesBars() {
       });
       // تصفير كميات الأطباق التي لم تُبع في الفترة
       allRecipes.forEach(function (rc) { if (!r.items.some(function (it) { return it.recipe === rc.name; }) && menuData[rc.name]) { menuData[rc.name].units = 0; menuData[rc.name].salesPrice = 0; } });
-      window.ME_EXTRA = (r.unmatched || []).map(function (x) { return { name: x.name, units: Math.round(x.qty), salesPrice: x.avgPrice || 0, listPrice: x.listPrice || x.avgPrice || 0, cost: x.cost || 0, selected: true }; });
+      window.ME_EXTRA = (r.unmatched || []).map(function (x) { return { name: x.name, category: x.category || '', units: Math.round(x.qty), salesPrice: x.avgPrice || 0, listPrice: x.listPrice || x.avgPrice || 0, cost: x.cost || 0, selected: true }; });
       applyPriceSrc();
       if (typeof saveMenuDataToStorage === 'function') saveMenuDataToStorage();
       if (typeof renderMenuInputForm === 'function') renderMenuInputForm();

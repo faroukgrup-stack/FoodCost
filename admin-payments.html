@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
+<title>إدارة المدفوعات والاشتراكات | Mataami Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{font-family:Tajawal,sans-serif;background:#0b0e17;color:#e2e8f0;margin:0;padding:20px}
+h1{font-size:1.4rem}.card{background:#121726;border:1px solid #232b40;border-radius:14px;padding:16px;margin-bottom:16px}
+input,select{padding:9px 10px;border-radius:9px;border:1px solid #2a334b;background:#0b0e17;color:#fff;font-family:inherit}
+button{padding:8px 14px;border:0;border-radius:9px;background:#b48554;color:#0b0e17;font-weight:700;font-family:inherit;cursor:pointer}
+button.r{background:#ef4444;color:#fff}button.g{background:#10b981;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:8px;border-bottom:1px solid #232b40;text-align:right}th{color:#b48554}
+.b{padding:2px 8px;border-radius:8px;font-size:.8rem}.pending{background:#f59e0b33;color:#fbbf24}.approved{background:#10b98133;color:#6ee7b7}.rejected,.cancelled,.revoked{background:#ef444433;color:#fca5a5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{color:#94a3b8;font-size:.85rem;line-height:1.8}
+</style>
+</head>
+<body>
+<h1>إدارة المدفوعات وتفعيل الباقات</h1>
+<div class="card row"><input id="k" type="password" placeholder="مفتاح الإدارة ADMIN_SECRET_KEY" style="min-width:260px"><button id="load">عرض</button>
+  <select id="st"><option value="pending">بانتظار التأكيد</option><option value="">الكل</option><option value="approved">مفعّلة</option><option value="rejected">مرفوضة</option></select></div>
+<div class="card"><b>تسجيل عملية دفع مؤكدة يدوياً</b>
+  <p class="muted">إن لم تكن بوابة الدفع مربوطة بالـ Webhook بعد: انسخ رقم العملية والبريد من رسالة تأكيد Entervia وسجّلها هنا، فيتم تفعيل الباقة للحساب فوراً إن وُجد له طلب.</p>
+  <div class="row"><input id="tx" placeholder="رقم العملية" dir="ltr"><input id="em" placeholder="بريد الحساب" dir="ltr"><input id="am" type="number" placeholder="المبلغ $" style="width:110px">
+  <select id="pl"><option value="">حسب المبلغ</option><option value="basic">الأساسية 99</option><option value="pro">الإنطلاقة 299</option><option value="premium">المتقدمة 499</option></select><button id="add" class="g">تسجيل وتفعيل</button></div></div>
+<div class="card"><b>روابط صفحة التفعيل بعد الدفع (ضعها في بوابة الدفع Entervia كرابط النجاح / الصفحة الخارجية)</b>
+  <p class="muted">كل باقة لها مفتاح سري مختلف محفوظ في السيرفر فقط. أي شخص يفتح activate.html بدون المفتاح الصحيح يُرفض. عند تسريب رابط: اضغط «تغيير المفتاح» ثم حدّث الرابط في Entervia.
+  وضع المراجعة الصارم: الحسابات القادمة من صفحة التفعيل لا تُفعَّل إلا بعد موافقتك (أو مطابقة عملية دفع مسجلة بنفس البريد).</p>
+  <div id="land" class="muted">أدخل المفتاح ثم اضغط عرض</div></div>
+<div class="card"><b>الاشتراكات التي تقترب من الانتهاء (تذكير قبل 7 أيام على الأقل)</b>
+  <p class="muted">يظهر للعميل تنبيه داخل النظام تلقائياً عند الدخول خلال آخر 7 أيام (وشريط تنبيه قبل 14 يوماً). ويُرسل بريد تذكير مرة واحدة لكل مرحلة (7 / 3 / 1 يوم) إذا ضُبط RESEND_API_KEY و NOTIFY_FROM_EMAIL في أسرار الدالة. يمكنك الإرسال يدوياً من هنا أو جدولته يومياً (انظر README).</p>
+  <div class="row"><label>خلال <input id="rdays" type="number" value="7" min="1" max="60" style="width:80px"> يوم</label><button id="rload">عرض</button><button class="g" id="rsend">إرسال التذكيرات الآن</button></div>
+  <div id="rem" class="muted" style="margin-top:10px"></div></div>
+<div class="card"><div id="list" class="muted">أدخل المفتاح ثم اضغط عرض</div></div>
+<script src="js/config.js"></script>
+<script>
+const $ = s => document.querySelector(s), h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('#k').value = sessionStorage.getItem('fcAdm') || '';
+const PN = { basic: 'الأساسية', pro: 'الإنطلاقة', premium: 'المتقدمة' }, SN = { pending: 'بانتظار التأكيد', approved: 'مفعّلة', rejected: 'مرفوضة', cancelled: 'ملغاة', revoked: 'أُلغي التفعيل' };
+async function api(fn, p) { sessionStorage.setItem('fcAdm', $('#k').value); return (await fetch(COST_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(Object.assign({ fn, adminKey: $('#k').value }, p || {})) })).json(); }
+async function load() {
+  const r = await api('adminPayments', { status: $('#st').value });
+  if (!r.success) { $('#list').textContent = r.error || r.message || 'غير مصرح'; return; }
+  $('#list').innerHTML = '<table><thead><tr><th>التاريخ</th><th>الحساب</th><th>الباقة المطلوبة</th><th>المبلغ</th><th>المصدر</th><th>رقم العملية</th><th>الحالة</th><th>الباقة الحالية / الانتهاء</th><th></th></tr></thead><tbody>' +
+    (r.requests.length ? r.requests.map(x => '<tr><td>' + new Date(x.created_at).toLocaleString('ar-EG') + '</td><td dir="ltr">' + h(x.email) + '</td><td>' + (PN[x.plan] || h(x.plan)) + '</td><td>' + x.amount + '$</td><td>' + h(({ landing: 'صفحة التفعيل', app: 'من النظام', register: 'تسجيل', renew: 'تجديد' })[x.source] || x.source) + '</td><td dir="ltr">' + h(x.tx_ref || '—') + '</td><td><span class="b ' + x.status + '">' + (SN[x.status] || x.status) + '</span></td><td>' + (PN[x.current_plan] || '') + ' · ' + (x.expiry_date ? String(x.expiry_date).slice(0, 10) : '') + '</td><td>' +
+      (x.source === 'landing' && x.status === 'approved' ? '<button class="r" data-a="rv" data-id="' + x.id + '">إلغاء التفعيل</button>' + (x.meta && x.meta.verified ? ' <span class="b approved">مطابق لدفع</span>' : ' <span class="b pending">راجع الإيصال</span>') : '') + (x.status === 'pending' ? '<button class="g" data-a="ok" data-id="' + x.id + '">تأكيد وتفعيل</button> <button class="r" data-a="no" data-id="' + x.id + '">رفض</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="9">لا توجد طلبات</td></tr>') + '</tbody></table>' +
+    '<h3 style="margin-top:20px">عمليات الدفع المؤكدة (Webhook / يدوي)</h3><table><thead><tr><th>التاريخ</th><th>رقم العملية</th><th>البريد</th><th>المبلغ</th><th>الباقة</th><th>استُخدمت لـ</th></tr></thead><tbody>' +
+    r.paidTx.map(x => '<tr><td>' + new Date(x.created_at).toLocaleString('ar-EG') + '</td><td dir="ltr">' + h(x.tx_id) + '</td><td dir="ltr">' + h(x.email) + '</td><td>' + x.amount + '</td><td>' + (PN[x.plan] || h(x.plan)) + '</td><td dir="ltr">' + h(x.used_by || '—') + '</td></tr>').join('') + '</tbody></table>';
+}
+const SITE = (typeof PUBLIC_APP_URL !== 'undefined' ? PUBLIC_APP_URL : location.origin + '/').replace(/\/?$/, '/');
+async function loadLanding() {
+  const r = await api('adminLanding', {});
+  if (!r.success) { $('#land').textContent = r.error || 'غير مصرح'; return; }
+  $('#land').innerHTML = '<table><thead><tr><th>الباقة</th><th>رابط التفعيل بعد الدفع</th><th></th></tr></thead><tbody>' +
+    r.plans.map(p => { const u = SITE + 'activate.html?plan=' + p.key + '&k=' + r.keys[p.key]; return '<tr><td>' + h(p.name) + ' ' + p.price + '$</td><td dir="ltr" style="word-break:break-all;font-size:.8rem">' + h(u) + '</td><td style="white-space:nowrap"><button data-cp="' + h(u) + '">نسخ</button> <button class="r" data-rot="' + p.key + '">تغيير المفتاح</button></td></tr>'; }).join('') + '</tbody></table>' +
+    '<p class="row" style="margin-top:10px"><label><input type="checkbox" id="strict"' + (r.strict ? ' checked' : '') + '> وضع المراجعة الصارم (لا تفعيل تلقائي بدون مطابقة دفع)</label></p>' +
+    '<details><summary>آخر زيارات صفحة التفعيل (' + r.tickets.length + ')</summary><table><thead><tr><th>الوقت</th><th>الباقة</th><th>IP</th><th>النتيجة</th><th>الحساب</th></tr></thead><tbody>' +
+    r.tickets.map(t => '<tr><td>' + new Date(t.created_at).toLocaleString('ar-EG') + '</td><td>' + (PN[t.plan] || h(t.plan)) + '</td><td dir="ltr">' + h(t.ip) + '</td><td>' + (t.action === 'denied' ? '<span class="b rejected">مرفوض — مفتاح خاطئ</span>' : t.used_by ? '<span class="b approved">' + (t.action === 'register' ? 'حساب جديد' : 'تفعيل على حساب') + '</span>' : '<span class="b pending">فُتحت ولم تُستخدم</span>') + '</td><td dir="ltr">' + h(t.used_by) + '</td></tr>').join('') + '</tbody></table></details>';
+  $('#strict').onchange = async e => { await api('adminLandingStrict', { on: e.target.checked }); };
+}
+$('#land').onclick = async e => {
+  const c = e.target.closest('[data-cp]'); if (c) { navigator.clipboard.writeText(c.dataset.cp); c.textContent = 'تم النسخ'; return; }
+  const r = e.target.closest('[data-rot]'); if (r) { if (!confirm('سيتوقف الرابط القديم فوراً ويجب تحديثه في بوابة الدفع. متابعة؟')) return; await api('adminLandingRotate', { plan: r.dataset.rot }); loadLanding(); }
+};
+const load0 = load;
+load = async function () { await load0(); loadLanding(); loadRem(false); };
+async function loadRem(send) {
+  const r = await api('subscriptionReminders', { days: $('#rdays').value, send: !!send });
+  if (!r.success) { $('#rem').textContent = r.error || 'غير مصرح'; return; }
+  const res = {}; (r.results || []).forEach(x => { res[x.email] = x; });
+  $('#rem').innerHTML = '<p>' + (r.emailConfigured ? '<span class="b approved">البريد مفعّل</span>' : '<span class="b pending">البريد غير مضبوط — التنبيه داخل النظام فقط</span>') + ' · أيام التذكير: ' + r.remindDays + '</p>' +
+    (r.expiring.length ? '<table><thead><tr><th>الحساب</th><th>الاسم</th><th>الباقة</th><th>تاريخ الانتهاء</th><th>الأيام المتبقية</th>' + (send ? '<th>نتيجة الإرسال</th>' : '') + '</tr></thead><tbody>' +
+      r.expiring.map(x => { const o = res[x.email]; return '<tr><td dir="ltr">' + h(x.email) + '</td><td>' + h(x.name) + '</td><td>' + h(x.plan) + '</td><td>' + h(x.expiry) + '</td><td><b style="color:' + (x.daysLeft <= 3 ? '#f87171' : '#fbbf24') + '">' + x.daysLeft + '</b></td>' +
+        (send ? '<td>' + (!o ? '—' : o.already ? 'أُرسل سابقاً لهذه المرحلة' : o.skipped ? 'خارج مراحل التذكير' : o.mail && o.mail.sent ? '<span class="b approved">أُرسل</span>' : '<span class="b pending">' + h((o.mail && o.mail.reason) || 'لم يُرسل') + '</span>') + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' : '<p>لا توجد اشتراكات تنتهي خلال هذه المدة.</p>');
+}
+$('#rload').onclick = () => loadRem(false);
+$('#rsend').onclick = () => { if (confirm('إرسال بريد التذكير لكل الحسابات التي تنتهي خلال المدة المحددة؟ (لا يتكرر الإرسال لنفس المرحلة)')) loadRem(true); };
+$('#load').onclick = () => load(); $('#st').onchange = () => load();
+$('#list').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.dataset.a === 'ok') { if (!confirm('تأكيد استلام الدفع وتفعيل الباقة لمدة سنة؟')) return; const r = await api('adminApprovePayment', { id: b.dataset.id }); alert(r.success ? 'تم التفعيل حتى ' + r.expiry : r.error); }
+  else if (b.dataset.a === 'rv') { if (!confirm('إلغاء هذا التفعيل وإرجاع الحساب لوضعه السابق؟')) return; const r = await api('adminRevokeLanding', { id: b.dataset.id }); if (!r.success) alert(r.error); }
+  else { const n = prompt('سبب الرفض (اختياري)') ; if (n === null) return; await api('adminRejectPayment', { id: b.dataset.id, note: n }); }
+  load();
+};
+$('#add').onclick = async () => {
+  const r = await api('adminAddPaidTx', { txId: $('#tx').value.trim(), email: $('#em').value.trim().toLowerCase(), amount: $('#am').value, plan: $('#pl').value });
+  alert(r.success ? (r.activated ? 'تم التفعيل حتى ' + r.expiry : 'تم تسجيل العملية — ستُفعَّل عند طلب صاحب الحساب') : (r.error || 'تعذر'));
+  load();
+};
+</script>
+</body>
+</html>

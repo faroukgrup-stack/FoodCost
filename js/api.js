@@ -6,9 +6,36 @@
 let currentUserEmail = "";
 let allMaterials = [], allRecipes = [], currentTab = 'dashboard',
     currentRecipeIngredients = [], currentEditingRecipe = null, pendingDelete = null;
-let globalWaste = 5, foodCostPercent = 30, menuData = {},
+let globalWaste = 5, foodCostPercent = 30, beverageCostPercent = 20, menuData = {},
     appCurrency = 'ر.س', minMarginPercent = 30,
     menuChartInstance = null, breakevenChartInstance = null, reviewsChartInstance = null;
+
+// v5.4.9 — نطاق Food Cost: الأطباق فقط (التي لها مواد أولية)، والمشروبات بنسبة تقديرية من الإعدادات.
+// الأراجيل والأصناف الإضافية لا تدخل في Food Cost حتى لا تتشوه النسب.
+function fcNormItemName(x) {
+    return String(x == null ? '' : x).toLowerCase()
+        .replace(/[\u064B-\u0652\u0640]/g, '')
+        .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ').trim();
+}
+const FC_BEVERAGE_RE = /(مشروب|مشروبات|عصير|عصائر|قهوه|شاي|مياه|ماء(?! (ورد|زهر|الورد|الزهر))|كولا|بيبسي|سفن|غازي|موهيتو|سموثي|ميلك شيك|شيك|لاتيه|كابتشينو|اسبريسو|نسكافيه|كاكاو|شراب|كوكتيل|drink|juice|coffee|tea|water|cola|pepsi|soda|mojito|smoothie|milkshake|shake|latte|cappuccino|espresso|lemonade|icecek|içecek|kahve|cay|çay|kola|gazoz|limonata|meyve suyu)/;
+const FC_OTHER_RE = /(ارجيل|شيشه|معسل|hookah|shisha|nargile|tobacco|tutun|tütün|komur|kömür)/;
+function fcItemKind(name, category) {
+    const t = fcNormItemName((name || '') + ' ' + (category || ''));
+    if (FC_OTHER_RE.test(t)) return 'other';
+    if (FC_BEVERAGE_RE.test(t)) return 'beverage';
+    return 'food';
+}
+function fcIsFoodCostRecipe(r) {
+    if (!r) return false;
+    if (!(Number(r.costPrice) > 0)) return false; // لا مواد أولية = لا Food Cost
+    return fcItemKind(r.name, '') === 'food';
+}
+function fcBeverageCostOf(price) {
+    const p = Number(price) || 0;
+    const pct = typeof beverageCostPercent !== 'undefined' ? Number(beverageCostPercent) : 20;
+    return Math.max(0, p * (Number.isFinite(pct) ? pct : 20) / 100);
+}
 
 function formatMoney(amount) {
     const n = parseFloat(amount) || 0;
@@ -102,6 +129,7 @@ async function loadAllData(forceRefresh = false) {
         allRecipes = data.recipes || [];
         globalWaste = data.wastePercent || 0;
         foodCostPercent = data.foodCostPercent || 30;
+        if (data.beverageCostPercent != null) beverageCostPercent = Number(data.beverageCostPercent) || 0;
         if (data.currency) appCurrency = data.currency;
         if (data.minMarginPercent != null) minMarginPercent = data.minMarginPercent;
         const nameEl = document.getElementById('restaurantNameText');

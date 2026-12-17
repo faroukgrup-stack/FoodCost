@@ -31,30 +31,50 @@ function styleExcelHeader(row, color) {
     }
 
 function computeMenuAnalysisForReport() {
+        // v5.4.9: نفس نطاق هندسة المنيو — أطعمة ومشروبات منفصلة، والأصناف الأخرى مستبعدة
         loadMenuDataFromStorage();
-        const selected = allRecipes
-            .filter(r => menuData[r.name]?.selected !== false)
-            .map(r => ({
-                name: r.name,
-                cost: r.costPrice || 0,
-                price: menuData[r.name]?.price || r.suggestedPrice || 0,
-                units: menuData[r.name]?.units || 0
-            }))
-            .filter(d => d.price > 0);
-        if (selected.length < 1) return [];
-        const totalUnits = selected.reduce((s, d) => s + d.units, 0);
-        const avgMargin = selected.reduce((s, d) => s + (d.price - d.cost), 0) / selected.length;
-        const avgPop = totalUnits > 0 ? 100 / selected.length : 0;
-        return selected.map(d => {
-            const margin = d.price - d.cost;
-            const popularity = totalUnits > 0 ? (d.units / totalUnits) * 100 : 0;
-            let category = 'كلب (Dog)', rec = '🐕 ضعيف';
-            if (margin < 0) { category = 'كلب (Dog)'; rec = '🔴 خسارة'; }
-            else if (popularity >= avgPop && margin >= avgMargin) { category = 'نجم (Star)'; rec = '✅ ممتاز'; }
-            else if (popularity >= avgPop && margin < avgMargin) { category = 'بقرة نقدية (Cash Cow)'; rec = '🐄 مبيعات عالية'; }
-            else if (popularity < avgPop && margin >= avgMargin) { category = 'علامة استفهام (؟)'; rec = '❓ يحتاج تسويق'; }
-            return { ...d, margin, popularity, category, rec };
+        const items = [];
+        allRecipes.forEach(r => {
+            if (menuData[r.name]?.selected === false) return;
+            const price = +(menuData[r.name]?.price || r.suggestedPrice || 0);
+            if (!(price > 0)) return;
+            const kind = typeof fcItemKind === 'function' ? fcItemKind(r.name, '') : 'food';
+            if (kind === 'other') return;
+            let cost = +(r.costPrice || 0);
+            if (kind === 'beverage') cost = typeof fcBeverageCostOf === 'function' ? fcBeverageCostOf(price) : price * beverageCostPercent / 100;
+            else if (!(cost > 0)) return;
+            items.push({ name: r.name, cost, price, units: +(menuData[r.name]?.units || 0), kind });
         });
+        (window.ME_EXTRA || []).forEach(x => {
+            if (x.selected === false) return;
+            const price = +x.price || 0;
+            if (!(price > 0)) return;
+            const kind = typeof fcItemKind === 'function' ? fcItemKind(x.name, x.category || '') : 'food';
+            if (kind === 'other') return;
+            let cost = kind === 'beverage' ? (typeof fcBeverageCostOf === 'function' ? fcBeverageCostOf(price) : price * beverageCostPercent / 100) : (+x.cost || 0);
+            if (kind === 'food' && !(cost > 0)) return;
+            items.push({ name: x.name + ' (غير مربوط)', cost, price, units: +x.units || 0, kind });
+        });
+        if (!items.length) return [];
+        const out = [];
+        ['food', 'beverage'].forEach(kind => {
+            const group = items.filter(d => d.kind === kind);
+            if (!group.length) return;
+            const totalUnits = group.reduce((s, d) => s + d.units, 0);
+            const avgMargin = group.reduce((s, d) => s + (d.price - d.cost), 0) / group.length;
+            const avgPop = 100 / group.length;
+            group.forEach(d => {
+                const margin = d.price - d.cost;
+                const popularity = totalUnits > 0 ? (d.units / totalUnits) * 100 : 0;
+                let category = 'كلب (Dog)', rec = 'ضعيف';
+                if (margin < 0) { category = 'كلب (Dog)'; rec = 'خسارة'; }
+                else if (popularity >= avgPop && margin >= avgMargin) { category = 'نجم (Star)'; rec = 'ممتاز'; }
+                else if (popularity >= avgPop && margin < avgMargin) { category = 'بقرة نقدية (Cash Cow)'; rec = 'مبيعات عالية'; }
+                else if (popularity < avgPop && margin >= avgMargin) { category = 'علامة استفهام (؟)'; rec = 'يحتاج تسويق'; }
+                out.push({ ...d, margin, popularity, category, rec });
+            });
+        });
+        return out;
     }
 
 function computeBreakevenForReport() {
@@ -124,7 +144,7 @@ async function gatherFullReportData() {
             menuResults,
             breakeven: be,
             reviews: allReviews,
-            settings: { wastePercent: globalWaste, foodCostPercent }
+            settings: { wastePercent: globalWaste, foodCostPercent, beverageCostPercent }
         };
     }
 
@@ -328,13 +348,16 @@ async function exportFullReportExcel() {
             // حساب متوسط Food Cost من الأسعار الحقيقية
             let totalCost = 0, totalPrice = 0;
             data.recipes.forEach(r => {
+                // v5.4.9: Food Cost للأطعمة فقط — الأطباق التي لها مواد أولية
+                if (typeof fcIsFoodCostRecipe === 'function' && !fcIsFoodCostRecipe(r)) return;
                 const c = r.costPrice || 0;
                 const p = (typeof getRealPrice === 'function' ? getRealPrice(r) : null) || r.sellingPrice || (menuData[r.name]?.price) || r.suggestedPrice || 0;
                 if (c > 0 && p > 0) { totalCost += c; totalPrice += p; }
             });
             const avgFC = totalPrice > 0 ? ((totalCost / totalPrice) * 100).toFixed(1) : '—';
 
-            wsSum.addRow(['متوسط Food Cost الفعلي', avgFC + (avgFC !== '—' ? '%' : ''), 'المستهدف', data.settings.foodCostPercent + '%']);
+            wsSum.addRow(['متوسط Food Cost للأطعمة', avgFC + (avgFC !== '—' ? '%' : ''), 'المستهدف', data.settings.foodCostPercent + '%']);
+            wsSum.addRow(['نسبة تكلفة المشروبات التقديرية', data.settings.beverageCostPercent + '%', '', '']);
             if (data.breakeven) {
                 wsSum.addRow(['التكاليف الثابتة', data.breakeven.fixedCosts, 'إيراد نقطة التعادل', Math.round(data.breakeven.beRevenue)]);
                 wsSum.addRow(['وحدات نقطة التعادل', Math.ceil(data.breakeven.beTotalUnits), '', '']);
@@ -636,7 +659,7 @@ async function exportFullReportWord() {
     <div class="sub">مجموعة فاروق | FAROUK GRUP</div>
     <div class="sub">المطعم: <strong>${esc(data.restaurantName)}</strong></div>
     <div class="sub">${esc(data.dateStr)}</div>
-    <div class="badge">الإصدار ${typeof APP_VERSION!=="undefined"?APP_VERSION:"5.4.6"}</div>
+    <div class="badge">الإصدار ${typeof APP_VERSION!=="undefined"?APP_VERSION:"5.4.9"}</div>
   </div>
 
   <div class="summary-grid">
@@ -645,7 +668,7 @@ async function exportFullReportWord() {
     <div class="cell"><strong>${data.reviews.length}</strong><span>التقييمات</span></div>
     <div class="cell"><strong>${data.settings.foodCostPercent}%</strong><span>Food Cost المستهدف</span></div>
   </div>
-  <p class="meta">نسبة الهدر العامة: <strong>${data.settings.wastePercent}%</strong></p>
+  <p class="meta">نسبة الهدر العامة: <strong>${data.settings.wastePercent}%</strong> · نسبة تكلفة المشروبات التقديرية: <strong>${data.settings.beverageCostPercent}%</strong> · Food Cost يُقرأ للأطعمة فقط</p>
 
   <h2>الأطباق والتكلفة</h2>
   <table>

@@ -4,7 +4,7 @@
 // ============================================================
 (function () {
   'use strict';
-  const P = { on: false, pct: 0, t0: 0, key: '', raf: null, creep: null, hideT: null, last: 0 };
+  const P = { on: false, pct: 0, t0: 0, key: '', raf: null, creep: null, hideT: null, last: 0, cancelFn: null };
   const HKEY = 'fcProgressTimes';
   function hist() { try { return JSON.parse(localStorage.getItem(HKEY) || '{}'); } catch (e) { return {}; } }
   function saveHist(k, ms) { if (!k || !(ms > 300)) return; const h = hist(); const old = h[k]; h[k] = old ? Math.round(old * 0.5 + ms * 0.5) : Math.round(ms); try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) { /* */ } }
@@ -15,7 +15,8 @@
     const w = document.createElement('div');
     w.id = 'fcPgWrap';
     w.innerHTML = '<div class="fc-pg-bar"><div class="fc-pg-fill" id="fcPgFill"></div></div>' +
-      '<div class="fc-pg-row"><b id="fcPgPct">0%</b><span id="fcPgEta"></span></div>';
+      '<div class="fc-pg-row"><b id="fcPgPct">0%</b><span id="fcPgEta"></span></div>' +
+      '<button type="button" class="fc-pg-cancel" id="fcPgCancel" hidden>إلغاء</button>';
     box.appendChild(w);
     const st = document.createElement('style');
     st.textContent = '#fcPgWrap{width:100%;min-width:260px;max-width:420px;margin:14px auto 0}' +
@@ -23,8 +24,20 @@
       '.fc-pg-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#b48554,#e6c08f,#22c55e);background-size:200% 100%;transition:width .35s ease;animation:fcPgMove 1.6s linear infinite}' +
       '@keyframes fcPgMove{to{background-position:-200% 0}}' +
       '.fc-pg-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.85rem;gap:10px}' +
-      '.fc-pg-row b{color:#e6c08f;font-size:1.05rem;direction:ltr}.fc-pg-row span{color:#cbd5e1;opacity:.9}';
+      '.fc-pg-row b{color:#e6c08f;font-size:1.05rem;direction:ltr}.fc-pg-row span{color:#cbd5e1;opacity:.9}' +
+      '.fc-pg-cancel{display:block;width:auto;min-width:130px;margin:14px auto 0;padding:9px 22px;border:1px solid rgba(239,68,68,.55);border-radius:10px;background:rgba(239,68,68,.12);color:#fecaca;font:inherit;font-weight:700;cursor:pointer}' +
+      '.fc-pg-cancel[hidden]{display:none}.fc-pg-cancel:hover{background:rgba(239,68,68,.22)}.fc-pg-cancel:disabled{opacity:.65;cursor:wait}';
     document.head.appendChild(st);
+    const cancelBtn = el('fcPgCancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', function () {
+      if (!P.on || typeof P.cancelFn !== 'function' || cancelBtn.disabled) return;
+      const fn = P.cancelFn;
+      P.cancelFn = null;
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'جارٍ الإلغاء…';
+      if (el('exportLoadingMsg')) el('exportLoadingMsg').textContent = 'جارٍ إلغاء العملية…';
+      try { fn(); } catch (e) { /* ignore */ }
+    });
   }
   function fmt(ms) {
     const s = Math.max(0, Math.round(ms / 1000));
@@ -51,15 +64,28 @@
 
   const api = {
     // يبدأ الشريط (يفتح نافذة التحميل إن لم تكن مفتوحة)
-    start: function (title, msg, key) {
+    start: function (title, msg, key, opts) {
       clearTimeout(P.hideT); stopCreep();
       ensureUi();
       if (el('exportLoadingTitle')) el('exportLoadingTitle').textContent = title || 'جاري التنفيذ';
       if (el('exportLoadingMsg')) el('exportLoadingMsg').textContent = msg || '';
       if (el('exportLoadingOverlay')) el('exportLoadingOverlay').classList.add('active');
       P.on = true; P.pct = 0; P.t0 = Date.now(); P.key = key || title || ''; P.last = 0;
+      P.cancelFn = opts && typeof opts.onCancel === 'function' ? opts.onCancel : null;
+      api.allowCancel(P.cancelFn);
       const w = el('fcPgWrap'); if (w) w.style.display = '';
       clearTimeout(P.raf); loop();
+      return api;
+    },
+    // إظهار/إخفاء زر الإلغاء وربطه بدالة الإلغاء (مرّر null لإخفائه)
+    allowCancel: function (fn) {
+      P.cancelFn = typeof fn === 'function' ? fn : null;
+      const b = el('fcPgCancel');
+      if (b) {
+        b.hidden = !P.cancelFn;
+        b.disabled = false;
+        b.textContent = 'إلغاء';
+      }
       return api;
     },
     // تحديد النسبة (لا تتراجع) ورسالة اختيارية
@@ -96,10 +122,10 @@
       stopCreep();
       saveHist(P.key, Date.now() - P.t0);
       P.pct = 100; if (msg && el('exportLoadingMsg')) el('exportLoadingMsg').textContent = msg; paint();
-      P.on = false; clearTimeout(P.raf);
+      P.on = false; P.cancelFn = null; api.allowCancel(null); clearTimeout(P.raf);
       return api;
     },
-    stop: function () { stopCreep(); P.on = false; clearTimeout(P.raf); const w = el('fcPgWrap'); if (w) w.style.display = 'none'; return api; },
+    stop: function () { stopCreep(); P.on = false; P.cancelFn = null; api.allowCancel(null); clearTimeout(P.raf); const w = el('fcPgWrap'); if (w) w.style.display = 'none'; return api; },
     active: function () { return P.on; },
     hist: hist,
   };
